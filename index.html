@@ -1,22 +1,563 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Gambling Central</title>
-    <style>
-        body {
-            background: #111;
-            color: white;
-            text-align: center;
-            font-family: Arial, sans-serif;
-            padding-top: 100px;
-        }
-        h1 {
-            color: lime;
-        }
-    </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nexus Central</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Monoton&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0a10;
+    --bg-deep: #050507;
+    --ink: #f1eef6;
+    --ink-dim: #9893a8;
+    --panel: #121018;
+    --panel-edge: #1d1a26;
+
+    --c1: #00f0ff;
+    --c2: #ff2bd6;
+    --c3: #ffb800;
+    --c4: #39ff8f;
+    --c5: #ff4d2e;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(0, 240, 255, 0.10), transparent 38%),
+      radial-gradient(circle at 88% 16%, rgba(255, 43, 214, 0.10), transparent 42%),
+      radial-gradient(circle at 50% 92%, rgba(255, 184, 0, 0.08), transparent 45%),
+      var(--bg-deep);
+    padding: 64px 20px 96px;
+  }
+
+  .noise {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .hero {
+    text-align: center;
+    max-width: 760px;
+    margin: 0 auto 72px;
+  }
+
+  .hero .eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.45em;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+
+  .marquee {
+    font-family: 'Monoton', cursive;
+    font-weight: 400;
+    font-size: clamp(2.4rem, 7vw, 4.4rem);
+    line-height: 1.1;
+    margin: 0 0 18px;
+    letter-spacing: 0.04em;
+    color: #fff;
+    text-shadow:
+      0 0 6px rgba(255, 255, 255, 0.6),
+      0 0 18px rgba(0, 240, 255, 0.55),
+      0 0 44px rgba(255, 43, 214, 0.35);
+    animation: bounce-in 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) both, flicker 4.5s 0.8s infinite ease-in-out;
+  }
+
+  @keyframes bounce-in {
+    0% { opacity: 0; transform: scale(0.4) translateY(-30px); }
+    60% { opacity: 1; transform: scale(1.08) translateY(4px); }
+    80% { transform: scale(0.97) translateY(-2px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .hero p {
+    color: var(--ink-dim);
+    font-size: 14px;
+    line-height: 1.7;
+    margin: 0 auto;
+    max-width: 460px;
+  }
+
+  @keyframes flicker {
+    0%, 92%, 100% { opacity: 1; }
+    93% { opacity: 0.78; }
+    94% { opacity: 1; }
+    95% { opacity: 0.6; }
+    96% { opacity: 1; }
+  }
+
+  .levels {
+    max-width: 620px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 38px;
+  }
+
+  .level-card {
+    position: relative;
+    background: linear-gradient(165deg, var(--panel), #0c0a12 70%);
+    border: 1px solid var(--panel-edge);
+    border-radius: 18px;
+    padding: 26px 26px 22px;
+    opacity: 0;
+    transform: translateY(22px) rotate(var(--tilt, 0deg));
+    animation: rise 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    animation-delay: var(--delay, 0s);
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.02) inset,
+      0 18px 40px -24px rgba(0,0,0,0.8);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+  }
+
+  .level-card:hover {
+    transform: translateY(-6px) scale(1.018) rotate(var(--tilt, 0deg));
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.04) inset,
+      0 24px 48px -20px rgba(0,0,0,0.85),
+      0 0 32px -8px var(--glow);
+  }
+
+  .level-card:nth-child(odd)  { --tilt: -0.6deg; }
+  .level-card:nth-child(even) { --tilt: 0.5deg; }
+  .level-card:nth-child(1) { --delay: 0.05s; }
+  .level-card:nth-child(2) { --delay: 0.18s; }
+  .level-card:nth-child(3) { --delay: 0.31s; }
+  .level-card:nth-child(4) { --delay: 0.44s; }
+  .level-card:nth-child(5) { --delay: 0.57s; }
+
+  @keyframes rise {
+    to { opacity: 1; transform: translateY(0) rotate(var(--tilt, 0deg)); }
+  }
+
+  .level-card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 19px;
+    padding: 1px;
+    background: linear-gradient(135deg, var(--glow), transparent 60%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0.55;
+    animation: pulse-border 3.2s ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+    pointer-events: none;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 0.85; }
+  }
+
+  .level-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .level-num {
+    font-family: 'Monoton', cursive;
+    font-size: 1.9rem;
+    color: var(--glow);
+    text-shadow: 0 0 8px var(--glow), 0 0 22px var(--glow);
+    min-width: 56px;
+    display: inline-block;
+    animation: num-bob 2.6s ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+  }
+
+  @keyframes num-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+  .level-titles { flex: 1; }
+
+  .level-titles h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  .level-titles span {
+    display: block;
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .count-badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--bg-deep);
+    background: var(--glow);
+    box-shadow: 0 0 14px var(--glow);
+    border-radius: 999px;
+    min-width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .count-badge.pop {
+    animation: badge-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes badge-pop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.45); }
+    100% { transform: scale(1); }
+  }
+
+  .level-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .level-form input {
+    flex: 1;
+    background: rgba(0,0,0,0.35);
+    border: 1px solid var(--panel-edge);
+    border-radius: 10px;
+    padding: 12px 14px;
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    outline: none;
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+
+  .level-form input::placeholder { color: #5a5468; }
+
+  .level-form input:focus {
+    border-color: var(--glow);
+    box-shadow: 0 0 0 1px var(--glow), 0 0 18px -2px var(--glow);
+  }
+
+  .level-form input.shake {
+    animation: shake 0.35s ease;
+    border-color: var(--c5);
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .level-form button {
+    border: 1px solid var(--glow);
+    background: transparent;
+    color: var(--glow);
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    border-radius: 10px;
+    padding: 0 18px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .level-form button:hover {
+    background: var(--glow);
+    color: var(--bg-deep);
+    box-shadow: 0 0 22px -2px var(--glow);
+    transform: scale(1.06) translateY(-1px);
+  }
+
+  .level-form button:active { transform: scale(0.92); }
+
+  .level-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .level-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(255,255,255,0.025);
+    border: 1px solid var(--panel-edge);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 13px;
+    animation: pop-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes pop-in {
+    0% { opacity: 0; transform: scale(0.7) translateY(8px); }
+    60% { opacity: 1; transform: scale(1.04) translateY(-1px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .level-list li.empty-state {
+    color: var(--ink-dim);
+    font-style: italic;
+    background: transparent;
+    border-style: dashed;
+    justify-content: center;
+    animation: none;
+  }
+
+  .level-list li .entry-text {
+    word-break: break-word;
+  }
+
+  .level-list li .remove-btn {
+    background: none;
+    border: none;
+    color: var(--ink-dim);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 4px;
+    flex-shrink: 0;
+    transition: color 0.2s ease, text-shadow 0.2s ease;
+  }
+
+  .level-list li .remove-btn:hover {
+    color: var(--c5);
+    text-shadow: 0 0 10px var(--c5);
+  }
+
+  footer {
+    text-align: center;
+    margin-top: 70px;
+    color: #4a4456;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  @media (max-width: 480px) {
+    .level-form { flex-direction: column; }
+    .level-form button { padding: 10px; }
+  }
+</style>
 </head>
 <body>
-    <h1>Welcome to My Website!</h1>
-    <p>Made with GitHub Pages.</p>
+  <div class="noise"></div>
+
+  <header class="hero">
+    <span class="eyebrow">Five Tables &middot; Five Stakes</span>
+    <h1 class="marquee">NEXUS CENTRAL</h1>
+    <p>Pick a table, type your play, and watch the lights track it. Everything you add sticks around in this browser.</p>
+  </header>
+
+  <main class="levels">
+    <section class="level-card" style="--glow: #00f0ff;">
+      <div class="level-header">
+        <span class="level-num">01</span>
+        <div class="level-titles">
+          <h2>Level One</h2>
+          <span>Rookie Table</span>
+        </div>
+        <span class="count-badge" id="count-1">0</span>
+      </div>
+      <form class="level-form" data-level="1">
+        <input type="text" placeholder="Place an entry for the Rookie Table..." maxlength="80" />
+        <button type="submit">ADD</button>
+      </form>
+      <ul class="level-list" id="list-1"></ul>
+    </section>
+
+    <section class="level-card" style="--glow: #ff2bd6;">
+      <div class="level-header">
+        <span class="level-num">02</span>
+        <div class="level-titles">
+          <h2>Level Two</h2>
+          <span>High Roller Room</span>
+        </div>
+        <span class="count-badge" id="count-2">0</span>
+      </div>
+      <form class="level-form" data-level="2">
+        <input type="text" placeholder="Place an entry for the High Roller Room..." maxlength="80" />
+        <button type="submit">ADD</button>
+      </form>
+      <ul class="level-list" id="list-2"></ul>
+    </section>
+
+    <section class="level-card" style="--glow: #ffb800;">
+      <div class="level-header">
+        <span class="level-num">03</span>
+        <div class="level-titles">
+          <h2>Level Three</h2>
+          <span>VIP Lounge</span>
+        </div>
+        <span class="count-badge" id="count-3">0</span>
+      </div>
+      <form class="level-form" data-level="3">
+        <input type="text" placeholder="Place an entry for the VIP Lounge..." maxlength="80" />
+        <button type="submit">ADD</button>
+      </form>
+      <ul class="level-list" id="list-3"></ul>
+    </section>
+
+    <section class="level-card" style="--glow: #39ff8f;">
+      <div class="level-header">
+        <span class="level-num">04</span>
+        <div class="level-titles">
+          <h2>Level Four</h2>
+          <span>Whale Room</span>
+        </div>
+        <span class="count-badge" id="count-4">0</span>
+      </div>
+      <form class="level-form" data-level="4">
+        <input type="text" placeholder="Place an entry for the Whale Room..." maxlength="80" />
+        <button type="submit">ADD</button>
+      </form>
+      <ul class="level-list" id="list-4"></ul>
+    </section>
+
+    <section class="level-card" style="--glow: #ff4d2e;">
+      <div class="level-header">
+        <span class="level-num">05</span>
+        <div class="level-titles">
+          <h2>Level Five</h2>
+          <span>Jackpot Floor</span>
+        </div>
+        <span class="count-badge" id="count-5">0</span>
+      </div>
+      <form class="level-form" data-level="5">
+        <input type="text" placeholder="Place an entry for the Jackpot Floor..." maxlength="80" />
+        <button type="submit">ADD</button>
+      </form>
+      <ul class="level-list" id="list-5"></ul>
+    </section>
+  </main>
+
+  <footer>Made with GitHub Pages.</footer>
+
+  <script>
+    (function () {
+      var STORAGE_PREFIX = 'nexus-central-level-';
+      var EMPTY_TEXT = {
+        '1': 'No plays yet on the Rookie Table.',
+        '2': 'High Roller Room is quiet for now.',
+        '3': 'The VIP Lounge is waiting on its first name.',
+        '4': 'No whales spotted yet.',
+        '5': 'The Jackpot Floor is empty — be the first.'
+      };
+
+      function loadLevel(level) {
+        try {
+          var raw = localStorage.getItem(STORAGE_PREFIX + level);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveLevel(level, items) {
+        localStorage.setItem(STORAGE_PREFIX + level, JSON.stringify(items));
+      }
+
+      function renderLevel(level) {
+        var items = loadLevel(level);
+        var list = document.getElementById('list-' + level);
+        var count = document.getElementById('count-' + level);
+        list.innerHTML = '';
+        if (count.textContent !== String(items.length)) {
+          count.classList.remove('pop');
+          void count.offsetWidth;
+          count.classList.add('pop');
+        }
+        count.textContent = items.length;
+
+        if (items.length === 0) {
+          var empty = document.createElement('li');
+          empty.className = 'empty-state';
+          empty.textContent = EMPTY_TEXT[level];
+          list.appendChild(empty);
+          return;
+        }
+
+        items.forEach(function (text, index) {
+          var li = document.createElement('li');
+
+          var span = document.createElement('span');
+          span.className = 'entry-text';
+          span.textContent = text;
+
+          var btn = document.createElement('button');
+          btn.className = 'remove-btn';
+          btn.type = 'button';
+          btn.setAttribute('aria-label', 'Remove entry');
+          btn.textContent = '×';
+          btn.addEventListener('click', function () {
+            var current = loadLevel(level);
+            current.splice(index, 1);
+            saveLevel(level, current);
+            renderLevel(level);
+          });
+
+          li.appendChild(span);
+          li.appendChild(btn);
+          list.appendChild(li);
+        });
+      }
+
+      document.querySelectorAll('.level-form').forEach(function (form) {
+        var level = form.getAttribute('data-level');
+        var input = form.querySelector('input');
+
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var value = input.value.trim();
+
+          if (!value) {
+            input.classList.remove('shake');
+            void input.offsetWidth;
+            input.classList.add('shake');
+            return;
+          }
+
+          var items = loadLevel(level);
+          items.push(value);
+          saveLevel(level, items);
+          input.value = '';
+          renderLevel(level);
+        });
+
+        renderLevel(level);
+      });
+    })();
+  </script>
 </body>
 </html>
